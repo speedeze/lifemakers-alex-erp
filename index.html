@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة القيادة التنفيذية | صناع الحياة الإسكندرية ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/css/erp.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <div class="filters">
+      <div class="fg">
+        <label for="fYear">سليسر السنة</label>
+        <select id="fYear" onchange="updatePage()">
+          <option value="ALL">جميع السنوات (2024 – 2026)</option>
+          <option value="2024">عام 2024 (12 شهر)</option>
+          <option value="2025">عام 2025 (12 شهر)</option>
+          <option value="2026" selected>عام 2026 (حتى شهر 10)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="fMonth">سليسر الشهر</label>
+        <select id="fMonth" onchange="updatePage()">
+          <option value="ALL">كامل السنة / الفترة</option>
+          <option value="1">شهر 1 (يناير)</option>
+          <option value="2">شهر 2 (فبراير)</option>
+          <option value="3">شهر 3 (مارس)</option>
+          <option value="4">شهر 4 (أبريل)</option>
+          <option value="5">شهر 5 (مايو)</option>
+          <option value="6">شهر 6 (يونيو)</option>
+          <option value="7">شهر 7 (يوليو)</option>
+          <option value="8">شهر 8 (أغسطس)</option>
+          <option value="9">شهر 9 (سبتمبر)</option>
+          <option value="10">شهر 10 (أكتوبر)</option>
+          <option value="11">شهر 11 (نوفمبر)</option>
+          <option value="12">شهر 12 (ديسمبر)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="fSector">فلتر القطاع الخيري</label>
+        <select id="fSector" onchange="updatePage()">
+          <option value="ALL">جميع القطاعات</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="fSearch">بحث فوري باسم النية</label>
+        <input type="text" id="fSearch" placeholder="اكتب اسم النية..." oninput="updatePage()">
+      </div>
+      <div class="fg" style="flex:0;">
+        <button class="btn outline" onclick="resetFilters()" style="width:100%;justify-content:center;">مسح الفلاتر</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-t">إجمالي التبرعات (صدقة + زكاة)</div>
+        <div class="kpi-v" id="kCol">0</div>
+        <div class="kpi-s" id="kColS"></div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-t">التنفيذ الفعلي للأنشطة</div>
+        <div class="kpi-v" id="kExe">0</div>
+        <div class="kpi-s" id="kExeS"></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-t">نسبة التشغيل المستقطعة</div>
+        <div class="kpi-v" id="kRat">0</div>
+        <div class="kpi-s" id="kRatS"></div>
+      </div>
+      <div class="kpi purple">
+        <div class="kpi-t">الرصيد المتبقي الفعلي</div>
+        <div class="kpi-v" id="kRem">0</div>
+        <div class="kpi-s" id="kRemS"></div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-t">فارق مطابقة الدفتر</div>
+        <div class="kpi-v" id="kDif">0</div>
+        <div class="kpi-s" id="kDifS"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <h3>التدفق الشهري للتبرعات والتنفيذ مقابل المصروفات التشغيلية</h3>
+          <span class="card-sub" id="c1Sub"></span>
+        </div>
+        <div class="chart-box"><canvas id="c1"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h3>توزيع التبرعات حسب القطاعات الخيرية</h3>
+          <span class="card-sub" id="c2Sub"></span>
+        </div>
+        <div class="chart-box"><canvas id="c2"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h3>أعلى 10 نوايا من حيث التبرعات والتنفيذ</h3>
+          <span class="card-sub" id="c3Sub"></span>
+        </div>
+        <div class="chart-box"><canvas id="c3"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h3>تطور الإيرادات والأصول المعتمدة (2022 – 2025)</h3>
+          <span class="card-sub">من واقع القوائم المالية المعتمدة</span>
+        </div>
+        <div class="chart-box"><canvas id="c4"></canvas></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+    initLayout('index', 'لوحة القيادة التنفيذية ومؤشرات الأداء', 'تحليل التبرعات والتنفيذ والمصروفات التشغيلية (2022 – أكتوبر 2026)');
+
+    const secSel = document.getElementById('fSector');
+    [...new Set(window.LM_DB.nawayah.map(x => x.sec))].sort().forEach(s => {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = s;
+      secSel.appendChild(o);
+    });
+
+    const ch = {};
+
+    function resetFilters() {
+      document.getElementById('fYear').value = '2026';
+      document.getElementById('fMonth').value = 'ALL';
+      document.getElementById('fSector').value = 'ALL';
+      document.getElementById('fSearch').value = '';
+      updatePage();
+    }
+
+    function updatePage() {
+      const yr = document.getElementById('fYear').value;
+      const mo = document.getElementById('fMonth').value;
+      const sec = document.getElementById('fSector').value;
+      const q = document.getElementById('fSearch').value.trim();
+
+      const rows = window.LM_DB.nawayah.filter(d => {
+        if (yr !== 'ALL' && String(d.y) !== yr) return false;
+        if (sec !== 'ALL' && d.sec !== sec) return false;
+        if (q && !d.n.includes(q) && !d.raw.includes(q) && !d.sec.includes(q)) return false;
+        return true;
+      });
+
+      let sad = 0, zak = 0, col = 0, exe = 0, rat = 0;
+      const mColTot = Array(12).fill(0);
+      const mExeTot = Array(12).fill(0);
+      const secMap = {};
+      const isMonth = mo !== 'ALL';
+      const moIdx = isMonth ? parseInt(mo, 10) - 1 : -1;
+
+      rows.forEach(d => {
+        if (!isMonth) {
+          sad += d.sad;
+          zak += d.zak;
+          col += d.col;
+          exe += d.exe;
+          rat += d.rat;
+          secMap[d.sec] = (secMap[d.sec] || 0) + d.col;
+        } else {
+          const mc = d.mCol[moIdx] || 0;
+          const me = d.mExeArr[moIdx] || 0;
+          const mr = d.mRatArr[moIdx] || 0;
+          col += mc;
+          exe += me;
+          rat += mr;
+          secMap[d.sec] = (secMap[d.sec] || 0) + mc;
+        }
+        for (let i = 0; i < 12; i++) {
+          mColTot[i] += (d.mCol[i] || 0);
+          mExeTot[i] += (d.mExeArr[i] || 0);
+        }
+      });
+
+      // Ending balance & reconciliation diff must not double-count carried-over balances when yr === 'ALL'
+      let sEnd = 0, cEnd = 0, endYearLabel = yr;
+      if (!isMonth && rows.length) {
+        if (yr === 'ALL') {
+          const maxY = Math.max(...rows.map(r => r.y));
+          endYearLabel = String(maxY);
+          rows.filter(r => r.y === maxY).forEach(r => {
+            sEnd += r.sEnd;
+            cEnd += r.cEnd;
+          });
+        } else {
+          rows.forEach(r => {
+            sEnd += r.sEnd;
+            cEnd += r.cEnd;
+          });
+        }
+      }
+      const diffVal = sEnd - cEnd;
+
+      document.getElementById('kCol').innerText = fmt(col);
+      document.getElementById('kColS').innerText = !isMonth
+        ? `صدقة: ${fmt(sad)} | زكاة: ${fmt(zak)}`
+        : `المتحصلات النقدية في شهر ${mo} (${yr === 'ALL' ? '2024–2026' : yr})`;
+      document.getElementById('kExe').innerText = fmt(exe);
+      document.getElementById('kExeS').innerText = `نسبة التنفيذ للمجمع: ${fmtPct(exe, col)}`;
+      document.getElementById('kRat').innerText = fmt(rat);
+      document.getElementById('kRatS').innerText = `متوسط الاستقطاع الفعلي: ${fmtPct(rat, col)}`;
+      document.getElementById('kRem').innerText = fmt(!isMonth ? cEnd : (col - rat - exe));
+      document.getElementById('kRemS').innerText = !isMonth
+        ? `رصيد نهاية ${endYearLabel} | بالدفتر: ${fmt(sEnd)}`
+        : `صافي حركة شهر ${mo} (قبل الترحيل)`;
+      document.getElementById('kDif').innerText = fmt(!isMonth ? diffVal : 0);
+      document.getElementById('kDifS').innerText = !isMonth
+        ? (Math.abs(diffVal) > 1 ? 'تنفيذ مؤسسة غير مخصوم في 4 نوايا بـ 2026' : 'تطابق تام بصفر فروقات داخلية')
+        : 'فروقات الدفتر تُحتسب على الرصيد السنوي';
+
+      applyChartDefaults();
+
+      // Chart 1: Monthly Collections & Execution vs Operating Expenses
+      const mOpex = Array(12).fill(0);
+      window.LM_DB.opex
+        .filter(o => yr === 'ALL' || String(o.y) === yr)
+        .forEach(o => { mOpex[o.m - 1] += o.tot; });
+
+      document.getElementById('c1Sub').innerText = yr === 'ALL' ? 'مجمع 2024–2026 (النقدي الشهري)' : `عام ${yr}`;
+      const colColors = mColTot.map((_, i) => isMonth && i !== moIdx ? 'rgba(56,189,248,0.28)' : '#38bdf8');
+      const exeColors = mExeTot.map((_, i) => isMonth && i !== moIdx ? 'rgba(16,185,129,0.28)' : '#10b981');
+
+      mkChart(ch, 'c1', {
+        type: 'bar',
+        data: {
+          labels: ['ش1','ش2','ش3','ش4','ش5','ش6','ش7','ش8','ش9','ش10','ش11','ش12'],
+          datasets: [
+            { label: 'التبرعات الشهرية', data: mColTot, backgroundColor: colColors, borderRadius: 4 },
+            { label: 'التنفيذ الشهري', data: mExeTot, backgroundColor: exeColors, borderRadius: 4 },
+            {
+              label: yr === 'ALL' ? 'المصروفات التشغيلية (2024–2026)' : `المصروفات التشغيلية (${yr})`,
+              data: mOpex,
+              type: 'line',
+              borderColor: '#ef4444',
+              backgroundColor: 'rgba(239,68,68,0.12)',
+              borderWidth: 3,
+              pointRadius: 4,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { tooltip: moneyTooltip() },
+          scales: { y: { ticks: { callback: v => fmtNum(v, 0) } } }
+        }
+      });
+
+      // Chart 2: Sectors Doughnut
+      const secEntries = Object.entries(secMap).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+      const secTot = secEntries.reduce((s, [, v]) => s + v, 0);
+      document.getElementById('c2Sub').innerText = `${secEntries.length} قطاعات نشطة`;
+
+      mkChart(ch, 'c2', {
+        type: 'doughnut',
+        data: {
+          labels: secEntries.map(([k]) => k),
+          datasets: [{
+            data: secEntries.map(([, v]) => v),
+            backgroundColor: ['#38bdf8','#10b981','#f59e0b','#a78bfa','#ef4444','#ec4899','#14b8a6','#6366f1']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12 } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.label}: ${fmtNum(ctx.parsed)} ج.م (${fmtPct(ctx.parsed, secTot)})`
+              }
+            }
+          }
+        }
+      });
+
+      // Chart 3: Top 10 Nawayah (respects yr and mo)
+      const topMap = {};
+      rows.forEach(d => {
+        const valCol = isMonth ? (d.mCol[moIdx] || 0) : d.col;
+        const valExe = isMonth ? (d.mExeArr[moIdx] || 0) : d.exe;
+        const key = yr === 'ALL' ? d.n : `${d.n} (${d.y})`;
+        if (!topMap[key]) topMap[key] = { label: key, col: 0, exe: 0 };
+        topMap[key].col += valCol;
+        topMap[key].exe += valExe;
+      });
+      const top10 = Object.values(topMap)
+        .filter(x => x.col > 0 || x.exe > 0)
+        .sort((a, b) => b.col - a.col)
+        .slice(0, 10);
+      document.getElementById('c3Sub').innerText = isMonth ? `شهر ${mo}` : (yr === 'ALL' ? 'مجمع 2024–2026' : `عام ${yr}`);
+
+      mkChart(ch, 'c3', {
+        type: 'bar',
+        data: {
+          labels: top10.map(d => d.label),
+          datasets: [
+            { label: 'التبرعات المجمعة', data: top10.map(d => d.col), backgroundColor: '#38bdf8', borderRadius: 4 },
+            { label: 'التنفيذ الفعلي', data: top10.map(d => d.exe), backgroundColor: '#10b981', borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { tooltip: moneyTooltip() },
+          scales: { x: { ticks: { callback: v => fmtNum(v, 0) } } }
+        }
+      });
+
+      // Chart 4: Audited Statements Trend (2022 - 2025)
+      const au = window.LM_DB.auditStatements;
+      mkChart(ch, 'c4', {
+        type: 'bar',
+        data: {
+          labels: au.map(a => a.fy),
+          datasets: [
+            { label: 'إجمالي الإيرادات', data: au.map(a => a.rev), backgroundColor: '#38bdf8', borderRadius: 4 },
+            { label: 'صافي الأصول الثابتة', data: au.map(a => a.assets), backgroundColor: '#a78bfa', borderRadius: 4 },
+            { label: 'فائض العام المعتمد', data: au.map(a => a.surplus), type: 'line', borderColor: '#10b981', borderWidth: 3, pointRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { tooltip: moneyTooltip() },
+          scales: { y: { ticks: { callback: v => fmtNum(v, 0) } } }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', updatePage);
+  </script>
+</body>
+</html>

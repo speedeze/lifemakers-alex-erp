@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>القوائم المالية المعتمدة 2022–2025 | صناع الحياة الإسكندرية ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/css/erp.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-t">إيرادات آخر عام معتمد (2024/2025)</div><div class="kpi-v" id="sRev">0</div><div class="kpi-s" id="sRevS"></div></div>
+      <div class="kpi green"><div class="kpi-t">مصروفات الأنشطة (2024/2025)</div><div class="kpi-v" id="sProg">0</div><div class="kpi-s" id="sProgS"></div></div>
+      <div class="kpi purple"><div class="kpi-t">صافي الأصول الثابتة (30/6/2025)</div><div class="kpi-v" id="sAst">0</div><div class="kpi-s" id="sAstS"></div></div>
+      <div class="kpi warn"><div class="kpi-t">إجمالي الميزانية العمومية (30/6/2025)</div><div class="kpi-v" id="sBs">0</div><div class="kpi-s" id="sBsS"></div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <h3>مقارنة الإيرادات ومصروفات الأنشطة والعمومية والفائض (2022 – 2025)</h3>
+        </div>
+        <div class="chart-box"><canvas id="cs1"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h3>تطور المركز المالي والأصول الثابتة والالتزامات (2022 – 2025)</h3>
+        </div>
+        <div class="chart-box"><canvas id="cs2"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3>القوائم المالية المعتمدة من مراقبي الحسابات (2021/2022 حتى 2024/2025)</h3>
+          <div class="card-sub">مطابقة 100% لتقارير مراقبي الحسابات المعتمدة في 30 يونيو من كل عام مالي</div>
+        </div>
+        <button class="btn green" onclick="downloadTableCSV('tStmt','Audited_Statements_2022_2025.csv')">📥 تصدير CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tStmt">
+          <thead>
+            <tr>
+              <th>العام المالي</th>
+              <th>إجمالي الإيرادات</th>
+              <th>مصروفات الأنشطة الخيرية</th>
+              <th>المصروفات العمومية</th>
+              <th>نسبة العمومية للإيراد</th>
+              <th>م. بنكية وأتعاب</th>
+              <th>إهلاك الأصول الثابتة</th>
+              <th>فائض العام المعتمد</th>
+              <th>صافي الأصول الثابتة</th>
+              <th>النقدية آخر العام</th>
+              <th>الأرصدة الدائنة والالتزامات</th>
+              <th>إجمالي الميزانية</th>
+            </tr>
+          </thead>
+          <tbody id="tbStmt"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+    initLayout('statements', 'القوائم المالية المعتمدة (2022 – 2025)', 'تقارير مراقبي الحسابات المعتمدة للسنوات المالية 21/22 حتى 24/25');
+
+    const chS = {};
+
+    function updatePage() {
+      const au = window.LM_DB.auditStatements;
+      const first = au[0];
+      const latest = au[au.length - 1];
+      const revGrowth = (((latest.rev - first.rev) / first.rev) * 100).toFixed(0);
+      const bsGrowth = (((latest.bs - first.bs) / first.bs) * 100).toFixed(0);
+
+      document.getElementById('sRev').innerText = fmt(latest.rev);
+      document.getElementById('sRevS').innerText = `نمو +${revGrowth}% مقارنة بعام ${first.fy}`;
+      document.getElementById('sProg').innerText = fmt(latest.prog);
+      document.getElementById('sProgS').innerText = `تمثل ${fmtPct(latest.prog, latest.rev)} من الإيرادات | الفائض: ${fmt(latest.surplus)}`;
+      document.getElementById('sAst').innerText = fmt(latest.assets);
+      document.getElementById('sAstS').innerText = `نمو الأصول 10.6x منذ ${first.fy} (${fmt(first.assets)})`;
+      document.getElementById('sBs').innerText = fmt(latest.bs);
+      document.getElementById('sBsS').innerText = `نمو +${bsGrowth}% | النقدية: ${fmt(latest.cash)}`;
+
+      document.getElementById('tbStmt').innerHTML = au.map(a => {
+        const opPct = ((a.opex / a.rev) * 100).toFixed(1);
+        const opBadge = parseFloat(opPct) <= 20 ? 'b-pos' : 'b-warn';
+        return `<tr>
+          <td><b>${escHtml(a.fy)}</b></td>
+          <td class="num"><b>${fmtNum(a.rev)}</b></td>
+          <td class="num">${fmtNum(a.prog)}</td>
+          <td class="num">${fmtNum(a.opex)}</td>
+          <td class="num"><span class="badge ${opBadge}">${opPct}%</span></td>
+          <td class="num">${fmtNum(a.fees || 0)}</td>
+          <td class="num">${fmtNum(a.dep)}</td>
+          <td class="num"><span class="badge b-pos">${fmtNum(a.surplus)}</span></td>
+          <td class="num">${fmtNum(a.assets)}</td>
+          <td class="num">${fmtNum(a.cash)}</td>
+          <td class="num">${fmtNum(a.liab)}</td>
+          <td class="num"><b>${fmtNum(a.bs)}</b></td>
+        </tr>`;
+      }).join('');
+
+      applyChartDefaults();
+
+      mkChart(chS, 'cs1', {
+        type: 'bar',
+        data: {
+          labels: au.map(a => a.fy),
+          datasets: [
+            { label: 'الإيرادات', data: au.map(a => a.rev), backgroundColor: '#38bdf8', borderRadius: 4 },
+            { label: 'مصروفات الأنشطة', data: au.map(a => a.prog), backgroundColor: '#10b981', borderRadius: 4 },
+            { label: 'المصروفات العمومية', data: au.map(a => a.opex), backgroundColor: '#f59e0b', borderRadius: 4 },
+            { label: 'فائض العام المعتمد', data: au.map(a => a.surplus), type: 'line', borderColor: '#a78bfa', borderWidth: 3, pointRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { tooltip: moneyTooltip() },
+          scales: { y: { ticks: { callback: v => fmtNum(v, 0) } } }
+        }
+      });
+
+      mkChart(chS, 'cs2', {
+        type: 'line',
+        data: {
+          labels: au.map(a => a.fy),
+          datasets: [
+            { label: 'إجمالي الميزانية', data: au.map(a => a.bs), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', fill: true, tension: 0.3, borderWidth: 3 },
+            { label: 'صافي الأصول الثابتة', data: au.map(a => a.assets), borderColor: '#10b981', tension: 0.3, borderWidth: 3 },
+            { label: 'الالتزامات الدائنة', data: au.map(a => a.liab), borderColor: '#ef4444', tension: 0.3, borderWidth: 2.5 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { tooltip: moneyTooltip() },
+          scales: { y: { ticks: { callback: v => fmtNum(v, 0) } } }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', updatePage);
+  </script>
+</body>
+</html>

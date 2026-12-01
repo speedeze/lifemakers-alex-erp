@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مطابقة النوايا والأرصدة وكشف الفروقات | صناع الحياة الإسكندرية ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/css/erp.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <div class="alert-box">
+      <b>ملخص نتائج المراجعة المحاسبية للنوايا (2024 – أكتوبر 2026):</b><br>
+      1) <b>تطابق عامي 2024 و2025:</b> كافة النوايا متطابقة داخلياً <b>بصفر فروقات</b> (42 نية في 2024، و49 نية في 2025).<br>
+      2) <b>فارق مطابقة عام 2026 (+3,734,438 ج.م):</b> ناتج عن عدم خصم عمود <b>"تنفيذ المؤسسة"</b> من معادلة المتبقي بالدفتر في 4 نوايا:
+      <b>إفطار صائم (1,699,500) + شنط رمضان (1,272,050) + كسوة العيد (618,438) + قافلة غزة (144,450)</b>.<br>
+      3) <b>عكس إشارة الترحيل (فارق 1,224,822 ج.م):</b> عند ترحيل رصيد نية <b>الكسوة والملابس</b> من نهاية 2025 (+612,411 ج.م) إلى بداية 2026، سُجل بالخطأ في خانة التنفيذ بالسالب (-612,411 ج.م).
+    </div>
+
+    <div class="filters">
+      <div class="fg">
+        <label for="fYear">السنة</label>
+        <select id="fYear" onchange="updatePage()">
+          <option value="ALL">جميع السنوات (146 سجل)</option>
+          <option value="2024">2024 (42 نية)</option>
+          <option value="2025">2025 (49 نية)</option>
+          <option value="2026" selected>2026 (55 نية)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="fSector">القطاع الخيري</label>
+        <select id="fSector" onchange="updatePage()">
+          <option value="ALL">جميع القطاعات</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="fStatus">حالة الرصيد</label>
+        <select id="fStatus" onchange="updatePage()">
+          <option value="ALL">جميع الحالات</option>
+          <option value="POS">فائض مقيد (+)</option>
+          <option value="NEG">عجز (-)</option>
+          <option value="DIFF">بها فروقات مطابقة</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label for="fSearch">بحث باسم النية</label>
+        <input type="text" id="fSearch" placeholder="ابحث عن نية أو اسم دفتر..." oninput="updatePage()">
+      </div>
+      <div class="fg" style="flex:0;">
+        <button class="btn outline" onclick="resetNawayahFilters()" style="width:100%;justify-content:center;">مسح الفلاتر</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-t">النوايا المعروضة</div><div class="kpi-v" id="nCnt">0</div><div class="kpi-s">سجل مطابق للفلاتر</div></div>
+      <div class="kpi"><div class="kpi-t">إجمالي التبرعات المجمعة</div><div class="kpi-v" id="nCol">0</div><div class="kpi-s" id="nColSub"></div></div>
+      <div class="kpi green"><div class="kpi-t">إجمالي التنفيذ الفعلي</div><div class="kpi-v" id="nExe">0</div><div class="kpi-s" id="nExeSub"></div></div>
+      <div class="kpi purple"><div class="kpi-t">صافي المتبقي الفعلي</div><div class="kpi-v" id="nActual">0</div><div class="kpi-s" id="nBookSub"></div></div>
+      <div class="kpi red"><div class="kpi-t">إجمالي فارق المطابقة</div><div class="kpi-v" id="nDiff">0</div><div class="kpi-s">المسجل بالدفتر − المتبقي الفعلي</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <h3>جدول مطابقة النوايا والأرصدة التفصيلي (2024 – أكتوبر 2026)</h3>
+        <button class="btn green" onclick="downloadTableCSV('tNawayah','Nawayah_Reconciliation.csv')">📥 تصدير الجدول CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tNawayah">
+          <thead>
+            <tr>
+              <th>السنة</th>
+              <th>النية الموحدة</th>
+              <th>الاسم بالدفتر</th>
+              <th>القطاع</th>
+              <th>مرحل أول المدة</th>
+              <th>صدقة</th>
+              <th>زكاة</th>
+              <th>إجمالي المجمع</th>
+              <th>نسبة التشغيل</th>
+              <th>تنفيذ مؤسسة</th>
+              <th>تنفيذ مباشر/شهري</th>
+              <th>إجمالي التنفيذ</th>
+              <th>المتبقي بالدفتر</th>
+              <th>المتبقي الفعلي</th>
+              <th>فارق المطابقة</th>
+            </tr>
+          </thead>
+          <tbody id="tb"></tbody>
+          <tfoot id="tf"></tfoot>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+    initLayout('nawayah', 'مطابقة النوايا والأرصدة وكشف الفروقات', 'المراجعة المحاسبية التفصيلية للـ 146 سجل (2024 – أكتوبر 2026)');
+
+    const secSel = document.getElementById('fSector');
+    [...new Set(window.LM_DB.nawayah.map(x => x.sec))].sort().forEach(s => {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = s;
+      secSel.appendChild(o);
+    });
+
+    function resetNawayahFilters() {
+      document.getElementById('fYear').value = '2026';
+      document.getElementById('fSector').value = 'ALL';
+      document.getElementById('fStatus').value = 'ALL';
+      document.getElementById('fSearch').value = '';
+      updatePage();
+    }
+
+    function updatePage() {
+      const yr = document.getElementById('fYear').value;
+      const sec = document.getElementById('fSector').value;
+      const st = document.getElementById('fStatus').value;
+      const q = document.getElementById('fSearch').value.trim();
+
+      const rows = window.LM_DB.nawayah.filter(d => {
+        if (yr !== 'ALL' && String(d.y) !== yr) return false;
+        if (sec !== 'ALL' && d.sec !== sec) return false;
+        if (st === 'POS' && d.cEnd <= 0) return false;
+        if (st === 'NEG' && d.cEnd >= 0) return false;
+        if (st === 'DIFF' && Math.abs(d.diff) < 1) return false;
+        if (q && !d.n.includes(q) && !d.raw.includes(q) && !d.sec.includes(q)) return false;
+        return true;
+      });
+
+      const tot = { carry: 0, sad: 0, zak: 0, col: 0, rat: 0, inst: 0, dirExe: 0, exe: 0, sEnd: 0, cEnd: 0, diff: 0 };
+
+      document.getElementById('tb').innerHTML = rows.map(d => {
+        const dirMonthly = d.dir + d.m_exe;
+        tot.carry += d.carry;
+        tot.sad += d.sad;
+        tot.zak += d.zak;
+        tot.col += d.col;
+        tot.rat += d.rat;
+        tot.inst += d.inst;
+        tot.dirExe += dirMonthly;
+        tot.exe += d.exe;
+        tot.sEnd += d.sEnd;
+        tot.cEnd += d.cEnd;
+        tot.diff += d.diff;
+
+        const isCarryFlip = d.y === 2026 && d.n === 'الكسوة والملابس';
+        const bEnd = d.cEnd >= 0
+          ? `<span class="badge b-pos">${fmtNum(d.cEnd)}</span>`
+          : `<span class="badge b-neg">${fmtNum(d.cEnd)}</span>`;
+        const bDif = Math.abs(d.diff) > 1
+          ? `<span class="badge b-warn">${fmtNum(d.diff)}</span>`
+          : '0';
+        const carryCell = isCarryFlip
+          ? `<span class="badge b-neg" title="عكس إشارة الترحيل من +612,411 إلى -612,411">${fmtNum(d.carry)} ⚠</span>`
+          : fmtNum(d.carry);
+
+        return `<tr>
+          <td><b>${d.y}</b></td>
+          <td><b>${escHtml(d.n)}</b></td>
+          <td>${escHtml(d.raw)}</td>
+          <td>${escHtml(d.sec)}</td>
+          <td class="num">${carryCell}</td>
+          <td class="num">${fmtNum(d.sad)}</td>
+          <td class="num">${fmtNum(d.zak)}</td>
+          <td class="num"><b>${fmtNum(d.col)}</b></td>
+          <td class="num">${fmtNum(d.rat)}</td>
+          <td class="num">${fmtNum(d.inst)}</td>
+          <td class="num">${fmtNum(dirMonthly)}</td>
+          <td class="num"><b>${fmtNum(d.exe)}</b></td>
+          <td class="num">${fmtNum(d.sEnd)}</td>
+          <td class="num">${bEnd}</td>
+          <td class="num">${bDif}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="15" style="text-align:center;color:var(--muted);">لا توجد سجلات مطابقة لمعايير البحث الحالية</td></tr>';
+
+      document.getElementById('tf').innerHTML = rows.length ? `<tr>
+        <td colspan="4">الإجمالي (${rows.length} نية)</td>
+        <td class="num">${fmtNum(tot.carry)}</td>
+        <td class="num">${fmtNum(tot.sad)}</td>
+        <td class="num">${fmtNum(tot.zak)}</td>
+        <td class="num">${fmtNum(tot.col)}</td>
+        <td class="num">${fmtNum(tot.rat)}</td>
+        <td class="num">${fmtNum(tot.inst)}</td>
+        <td class="num">${fmtNum(tot.dirExe)}</td>
+        <td class="num">${fmtNum(tot.exe)}</td>
+        <td class="num">${fmtNum(tot.sEnd)}</td>
+        <td class="num">${fmtNum(tot.cEnd)}</td>
+        <td class="num">${fmtNum(tot.diff)}</td>
+      </tr>` : '';
+
+      document.getElementById('nCnt').innerText = rows.length.toLocaleString('en-US') + ' نية';
+      document.getElementById('nCol').innerText = fmt(tot.col);
+      document.getElementById('nColSub').innerText = `صدقة: ${fmt(tot.sad)} | زكاة: ${fmt(tot.zak)}`;
+      document.getElementById('nExe').innerText = fmt(tot.exe);
+      document.getElementById('nExeSub').innerText = `تنفيذ مؤسسة: ${fmt(tot.inst)} | مباشر: ${fmt(tot.dirExe)}`;
+      document.getElementById('nActual').innerText = fmt(tot.cEnd);
+      document.getElementById('nBookSub').innerText = `المسجل بالدفتر: ${fmt(tot.sEnd)}`;
+      document.getElementById('nDiff').innerText = fmt(tot.diff);
+    }
+
+    window.addEventListener('DOMContentLoaded', updatePage);
+  </script>
+</body>
+</html>

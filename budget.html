@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الميزانية التقديرية 2027 ومحاكي السيناريوهات | صناع الحياة الإسكندرية ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/css/erp.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <div class="filters">
+      <div class="fg">
+        <label for="simGrowth">محاكي نمو الإيرادات في 2027 (%)</label>
+        <input type="number" id="simGrowth" value="18" step="0.5" min="-20" max="100" oninput="updatePage()" onchange="updatePage()">
+      </div>
+      <div class="fg">
+        <label for="simOpex">سقف المصروفات التشغيلية المستهدف (%)</label>
+        <input type="number" id="simOpex" value="34.5" step="0.5" min="15" max="55" oninput="updatePage()" onchange="updatePage()">
+      </div>
+      <div class="preset-row">
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:700;">سيناريوهات سريعة لمجلس الإدارة:</span>
+        <button class="btn outline sm" onclick="applyPreset(18, 34.5)">الافتراضي (18% / 34.5%)</button>
+        <button class="btn outline sm" onclick="applyPreset(18.161409, 34.5)">الهدف المعتمد 120 مليون (18.2% / 34.5%)</button>
+        <button class="btn outline sm" onclick="applyPreset(25, 32)">نمو متسارع (25% / 32%)</button>
+        <button class="btn outline sm" onclick="applyPreset(10, 36)">سيناريو تحفظي (10% / 36%)</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-t">إيرادات 2027 المستهدفة</div>
+        <div class="kpi-v" id="bRev">0</div>
+        <div class="kpi-s" id="bRevS"></div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-t">مخصص الأنشطة الخيرية 2027</div>
+        <div class="kpi-v" id="bProg">0</div>
+        <div class="kpi-s" id="bProgS"></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-t">سقف المصروفات التشغيلية 2027</div>
+        <div class="kpi-v" id="bOpex">0</div>
+        <div class="kpi-s" id="bOpexS"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <h3>مقارنة فعلي 2025 ومتوقع 2026 وموازنة 2027 (بالمليون ج.م)</h3>
+        </div>
+        <div class="chart-box"><canvas id="cb1"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h3>التوزيع القطاعي لمخصص الأنشطة الخيرية في 2027</h3>
+          <span class="card-sub" id="cb2Sub"></span>
+        </div>
+        <div class="chart-box"><canvas id="cb2"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3>جدول الموازنة التقديرية التفاعلي لعام 2027</h3>
+          <div class="card-sub">تتحدث كافة بنود الجدول لحظياً وفق نسب النمو وسقف التشغيل المختارة</div>
+        </div>
+        <button class="btn green" onclick="downloadTableCSV('tBud','Budget_2027_LifeMakers.csv')">📥 تصدير الموازنة CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tBud">
+          <thead>
+            <tr>
+              <th>البند المالي</th>
+              <th>فعلي 2025</th>
+              <th>متوقع 2026</th>
+              <th>موازنة 2027 (المحاكاة)</th>
+              <th>نسبة التغير عن 2026</th>
+              <th>ملاحظات التخطيط</th>
+            </tr>
+          </thead>
+          <tbody id="tbBud"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+    initLayout('budget', 'الميزانية التقديرية لعام 2027 ومحاكي السيناريوهات', 'محاكاة لحظية للإيرادات ومخصص الأنشطة وسقف التشغيل لعام 2027');
+
+    const chB = {};
+    const EST_2026 = 101556001;
+    const ACT_2025 = { rev: 92726706, prog: 63476968, opex: 31420846 };
+    const EST_2026_MAP = { rev: 101556001, prog: 63126518, opex: 38739462 };
+    const SECTORS_2027 = [
+      { label: 'الرعاية الصحية ومراكز الكلى', share: 0.331, color: '#38bdf8' },
+      { label: 'واحة النخيل والتنمية', share: 0.235, color: '#10b981' },
+      { label: 'الإطعام والأضاحي ورمضان', share: 0.210, color: '#f59e0b' },
+      { label: 'التكافل الاجتماعي والأيتام', share: 0.148, color: '#a78bfa' },
+      { label: 'الإعمار والقوافل والكسوة', share: 0.076, color: '#ec4899' }
+    ];
+
+    function applyPreset(growth, opexCap) {
+      document.getElementById('simGrowth').value = growth;
+      document.getElementById('simOpex').value = opexCap;
+      updatePage();
+    }
+
+    function fmtDelta(newVal, baseVal) {
+      if (!baseVal) return '0.0%';
+      const p = ((newVal - baseVal) / baseVal) * 100;
+      return (p >= 0 ? '+' : '') + p.toFixed(1) + '%';
+    }
+
+    function updatePage() {
+      const gRaw = parseFloat(document.getElementById('simGrowth').value);
+      const opRaw = parseFloat(document.getElementById('simOpex').value);
+      const g = (isNaN(gRaw) ? 18 : gRaw) / 100;
+      const opPct = (isNaN(opRaw) ? 34.5 : opRaw) / 100;
+
+      const rev27 = Math.round(EST_2026 * (1 + g));
+      const opex27 = Math.round(rev27 * opPct);
+      const prog27 = rev27 - opex27;
+      const progSharePct = ((prog27 / rev27) * 100).toFixed(1);
+
+      document.getElementById('bRev').innerText = fmt(rev27);
+      document.getElementById('bRevS').innerText = `نمو ${fmtDelta(rev27, EST_2026)} عن متوقع 2026 (101.56 مليون) | متوسط شهري ${fmt(rev27 / 12)}`;
+      document.getElementById('bProg').innerText = fmt(prog27);
+      document.getElementById('bProgS').innerText = `${progSharePct}% من الإيرادات (نمو ${fmtDelta(prog27, EST_2026_MAP.prog)} عن 2026)`;
+      document.getElementById('bOpex').innerText = fmt(opex27);
+      document.getElementById('bOpexS').innerText = `سقف ${(opPct * 100).toFixed(1)}% (${fmtDelta(opex27, EST_2026_MAP.opex)} مقارنة بـ 2026)`;
+
+      // Dynamically recalculate every budget table line item proportionally to simulator parameters
+      const baseRows = window.LM_DB.budget2027;
+      const baseRevTotal = baseRows.find(b => b.key === 'revTot')?.bud27 || 120000000;
+      const baseOpexTotal = baseRows.find(b => b.key === 'opexTot')?.bud27 || 41400000;
+      const opexSubKeys = ['sal', 'rent', 'mkt', 'car'];
+
+      // Precompute first 3 OPEX sub-items and derive the last so sum === opex27 exactly
+      const opexScale = opex27 / baseOpexTotal;
+      const sadVal = Math.round(rev27 * ((baseRows.find(b => b.key === 'sad')?.bud27 || 98600000) / baseRevTotal));
+      const zakVal = rev27 - sadVal;
+      const opexSubVals = {};
+      let opexAccum = 0;
+      opexSubKeys.forEach((k, idx) => {
+        const baseVal = baseRows.find(b => b.key === k)?.bud27 || 0;
+        if (idx < opexSubKeys.length - 1) {
+          const v = Math.round(baseVal * opexScale);
+          opexSubVals[k] = v;
+          opexAccum += v;
+        } else {
+          opexSubVals[k] = opex27 - opexAccum;
+        }
+      });
+
+      document.getElementById('tbBud').innerHTML = baseRows.map(b => {
+        let simVal = b.bud27;
+        let noteText = b.note;
+        if (b.key === 'sad') simVal = sadVal;
+        else if (b.key === 'zak') simVal = zakVal;
+        else if (b.key === 'revTot') {
+          simVal = rev27;
+          noteText = `متوسط شهري مستهدف ${fmt(rev27 / 12)}`;
+        } else if (b.key === 'prog') {
+          simVal = prog27;
+          noteText = `${progSharePct}% من الإيرادات للتنفيذ الميداني`;
+        } else if (b.key === 'opexTot') {
+          simVal = opex27;
+          noteText = `سقف ${(opPct * 100).toFixed(1)}% من إجمالي التبرعات`;
+        } else if (opexSubVals[b.key] !== undefined) {
+          simVal = opexSubVals[b.key];
+        }
+
+        const delta = fmtDelta(simVal, b.est26);
+        const isGood = b.key === 'opexTot' || opexSubKeys.includes(b.key)
+          ? simVal <= b.est26 * 1.08
+          : simVal >= b.est26;
+        const badgeCls = isGood ? 'b-pos' : 'b-warn';
+
+        return `<tr style="${b.isTotal ? 'background:rgba(56,189,248,0.1);font-weight:800;' : ''}">
+          <td>${escHtml(b.item)}</td>
+          <td class="num">${fmtNum(b.act25)}</td>
+          <td class="num">${fmtNum(b.est26)}</td>
+          <td class="num"><b>${fmtNum(simVal)}</b></td>
+          <td class="num"><span class="badge ${badgeCls}">${delta}</span></td>
+          <td>${escHtml(noteText)}</td>
+        </tr>`;
+      }).join('');
+
+      applyChartDefaults();
+
+      mkChart(chB, 'cb1', {
+        type: 'bar',
+        data: {
+          labels: ['فعلي 2025', 'متوقع 2026', 'موازنة 2027 (محاكاة)'],
+          datasets: [
+            { label: 'إجمالي الإيرادات (مليون)', data: [ACT_2025.rev / 1e6, EST_2026_MAP.rev / 1e6, rev27 / 1e6], backgroundColor: '#38bdf8', borderRadius: 5 },
+            { label: 'مخصص الأنشطة (مليون)', data: [ACT_2025.prog / 1e6, EST_2026_MAP.prog / 1e6, prog27 / 1e6], backgroundColor: '#10b981', borderRadius: 5 },
+            { label: 'المصروفات التشغيلية (مليون)', data: [ACT_2025.opex / 1e6, EST_2026_MAP.opex / 1e6, opex27 / 1e6], backgroundColor: '#f59e0b', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} مليون ج.م`
+              }
+            }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'مليون ج.م' },
+              ticks: { callback: v => v.toFixed(0) + 'M' }
+            }
+          }
+        }
+      });
+
+      document.getElementById('cb2Sub').innerText = `إجمالي المخصص: ${fmt(prog27)}`;
+      mkChart(chB, 'cb2', {
+        type: 'doughnut',
+        data: {
+          labels: SECTORS_2027.map(s => `${s.label} (${(s.share * 100).toFixed(1)}%)`),
+          datasets: [{
+            data: SECTORS_2027.map(s => Math.round(prog27 * s.share)),
+            backgroundColor: SECTORS_2027.map(s => s.color)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12 } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.label}: ${fmt(ctx.parsed)} (${(ctx.parsed / 1e6).toFixed(2)} مليون)`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', updatePage);
+  </script>
+</body>
+</html>

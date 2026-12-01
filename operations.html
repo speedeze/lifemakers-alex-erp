@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>المصروفات التشغيلية وقنوات التحصيل والعهدة | صناع الحياة الإسكندرية ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/css/erp.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-t">تحصيل نظام التحصيل الموحد (أكتوبر 2026)</div>
+        <div class="kpi-v" id="opOctTot">0</div>
+        <div class="kpi-s" id="opOctCnt"></div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-t">الفرق الميدانية والأكشاك (أكتوبر 2026)</div>
+        <div class="kpi-v" id="opField">0</div>
+        <div class="kpi-s" id="opFieldS"></div>
+      </div>
+      <div class="kpi purple">
+        <div class="kpi-t">الكول سنتر والشبكة الرقمية</div>
+        <div class="kpi-v" id="opDigital">0</div>
+        <div class="kpi-s" id="opDigitalS"></div>
+      </div>
+      <div class="kpi warn">
+        <div class="kpi-t">قيود الصرف اليومية 2026</div>
+        <div class="kpi-v" id="opDisbTot">0</div>
+        <div class="kpi-s" id="opDisbCnt"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3>أداء قنوات وفرق التحصيل الموحد (أكتوبر 2026)</h3>
+            <div class="card-sub">إجمالي 6,191,273.5 ج.م عبر 8,480 حركة تحصيل مسجلة</div>
+          </div>
+          <select id="fChView" class="ctrl-input" style="width:auto;" onchange="renderChannelsChart()">
+            <option value="teams">أعلى 10 فرق وقنوات</option>
+            <option value="groups">التوزيع حسب القناة الرئيسية</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="co1"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3>هيكل المصروفات التشغيلية الشهرية</h3>
+            <div class="card-sub" id="opexYearSub"></div>
+          </div>
+          <select id="fOpexYear" class="ctrl-input" style="width:auto;" onchange="renderOpexChart()">
+            <option value="2026" selected>عام 2026 (حتى شهر 10)</option>
+            <option value="2025">عام 2025 (12 شهر)</option>
+            <option value="2024">عام 2024 (12 شهر)</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="co2"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <h3>أعلى 25 موظف/مندوب تحصيل في نظام التحصيل الموحد (أكتوبر 2026)</h3>
+          <button class="btn green sm" onclick="downloadTableCSV('tAgents','Top25_Collectors_Oct2026.csv')">📥 CSV</button>
+        </div>
+        <div class="table-wrap" style="max-height:370px;">
+          <table id="tAgents">
+            <thead>
+              <tr><th>#</th><th>اسم الموظف / الحساب</th><th>عدد الإيصالات</th><th>إجمالي التحصيل</th></tr>
+            </thead>
+            <tbody id="tbAgents"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3>جرد عهدة الأصول الثابتة والجرد العيني بالمخازن</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <select id="fInvCat" class="ctrl-input" style="width:auto;padding:5px 8px;font-size:0.8rem;" onchange="filterInventory()">
+              <option value="ALL">جميع التصنيفات (207 صنف)</option>
+              <option value="assets">عهدة الأصول الثابتة (30)</option>
+              <option value="maint">أدوات ومعدات الصيانة (45)</option>
+              <option value="inkind">الجرد العيني بالمخازن (132)</option>
+            </select>
+            <input type="text" id="fInvQ" class="ctrl-input" placeholder="بحث بالصنف..." oninput="filterInventory()" style="width:140px;padding:5px 8px;font-size:0.8rem;">
+            <button class="btn green sm" onclick="downloadTableCSV('tAssets','Inventory_Custody.csv')">📥 CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:370px;">
+          <table id="tAssets">
+            <thead>
+              <tr><th>التصنيف</th><th>اسم الصنف / الأصل</th><th>العدد / الكمية</th><th>الموقع / الحالة</th></tr>
+            </thead>
+            <tbody id="tbAssets"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3>سجل تفريغ قيود الصرف اليومية 2026 (2,808 حركة بإجمالي 78.34 مليون ج.م)</h3>
+          <div class="card-sub" id="dispSummary"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="fDispM" class="ctrl-input" style="width:auto;" onchange="filterDisp()">
+            <option value="ALL">جميع الشهور (2026)</option>
+            <option value="1">يناير (ش1)</option><option value="2">فبراير (ش2)</option>
+            <option value="3">مارس (ش3)</option><option value="4">أبريل (ش4)</option>
+            <option value="5">مايو (ش5)</option><option value="6">يونيو (ش6)</option>
+            <option value="7">يوليو (ش7)</option><option value="8">أغسطس (ش8)</option>
+            <option value="9">سبتمبر (ش9)</option><option value="10">أكتوبر (ش10)</option>
+            <option value="11">نوفمبر (ش11)</option>
+          </select>
+          <input type="text" id="fDispQ" class="ctrl-input" placeholder="بحث في البيان أو المصدر..." oninput="filterDisp()" style="width:200px;">
+          <select id="fDispLimit" class="ctrl-input" style="width:auto;" onchange="filterDisp()">
+            <option value="250" selected>عرض أول 250 حركة</option>
+            <option value="ALL">عرض كافة الحركات</option>
+          </select>
+          <button class="btn green sm" onclick="downloadTableCSV('tDisp','Disbursements_2026.csv')">📥 تصدير CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="tDisp">
+          <thead>
+            <tr><th>التاريخ</th><th>الشهر</th><th>المصدر</th><th>البيان</th><th>المبلغ</th></tr>
+          </thead>
+          <tbody id="tbDisp"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script>
+    initLayout('operations', 'المصروفات التشغيلية وقنوات التحصيل والعهدة', 'تحليل قنوات التحصيل (أكتوبر 2026)، هيكل التشغيل، قيود الصرف 2026، وجرد العهدة');
+
+    const chO = {};
+
+    function renderKPIs() {
+      const cc = window.LM_DB.collectionChannels;
+      const tot = cc.totalAmount;
+      const teams = cc.teams;
+      const byGrp = {};
+      teams.forEach(t => { byGrp[t.group] = (byGrp[t.group] || 0) + t.sum; });
+
+      // Group sum for TS + Booths (excl Shouds Original/Stores/Support) vs Full Field+Booths
+      const coreFieldBooths = teams
+        .filter(t => (t.team.startsWith('TS ') || t.team.startsWith('Ts ') || t.team.startsWith('Booth')) && t.team !== 'Booth Retention Activation')
+        .reduce((s, t) => s + t.sum, 0) + (teams.find(t => t.team === 'Booth Retention Activation')?.sum || 0);
+      const allFieldBooths = (byGrp['الفرق الميدانية'] || 0) + (byGrp['الأكشاك والمنافذ'] || 0);
+      const callCenter = byGrp['الكول سنتر'] || 0;
+      const network = byGrp['الشبكة والتحصيل الرقمي'] || 0;
+
+      document.getElementById('opOctTot').innerText = fmtNum(tot, 1) + ' ج.م';
+      document.getElementById('opOctCnt').innerText = `${cc.totalCount.toLocaleString('en-US')} حركة عبر ${teams.length} فريق تحصيل`;
+
+      document.getElementById('opField').innerText = fmt(coreFieldBooths);
+      document.getElementById('opFieldS').innerText = `TS + الأكشاك: ${fmtPct(coreFieldBooths, tot)} | شاملاً شوتس والمخازن: ${fmtPct(allFieldBooths, tot)}`;
+
+      document.getElementById('opDigital').innerText = fmt(callCenter + network);
+      document.getElementById('opDigitalS').innerText = `الكول سنتر: ${fmtPct(callCenter, tot)} | الشبكة والتحصيل الرقمي: ${fmtPct(network, tot)}`;
+
+      const disb = window.LM_DB.disbursements;
+      const disbSum = disb.reduce((s, x) => s + x.a, 0);
+      document.getElementById('opDisbTot').innerText = fmt(disbSum);
+      document.getElementById('opDisbCnt').innerText = `${disb.length.toLocaleString('en-US')} قيد صرف موثق خلال 2026`;
+    }
+
+    function renderChannelsChart() {
+      applyChartDefaults();
+      const cc = window.LM_DB.collectionChannels;
+      const mode = document.getElementById('fChView').value;
+
+      if (mode === 'groups') {
+        const grpMap = {};
+        cc.teams.forEach(t => { grpMap[t.group] = (grpMap[t.group] || 0) + t.sum; });
+        const entries = Object.entries(grpMap).sort((a, b) => b[1] - a[1]);
+        mkChart(chO, 'co1', {
+          type: 'doughnut',
+          data: {
+            labels: entries.map(([k]) => k),
+            datasets: [{
+              data: entries.map(([, v]) => v),
+              backgroundColor: ['#38bdf8', '#10b981', '#f59e0b', '#a78bfa', '#ec4899']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom' },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.label}: ${fmtNum(ctx.parsed)} ج.م (${fmtPct(ctx.parsed, cc.totalAmount)})`
+                }
+              }
+            }
+          }
+        });
+      } else {
+        const topTeams = cc.teams.slice(0, 10);
+        mkChart(chO, 'co1', {
+          type: 'bar',
+          data: {
+            labels: topTeams.map(t => t.team),
+            datasets: [{
+              label: 'إجمالي التحصيل (ج.م)',
+              data: topTeams.map(t => t.sum),
+              backgroundColor: '#38bdf8',
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { tooltip: moneyTooltip() },
+            scales: { x: { ticks: { callback: v => fmtNum(v, 0) } } }
+          }
+        });
+      }
+    }
+
+    function renderOpexChart() {
+      applyChartDefaults();
+      const yr = parseInt(document.getElementById('fOpexYear').value, 10);
+      const op = window.LM_DB.opex.filter(o => o.y === yr && (yr !== 2026 || o.m <= 10));
+      const yrTot = op.reduce((s, o) => s + o.tot, 0);
+      document.getElementById('opexYearSub').innerText = `إجمالي مصروفات ${yr}: ${fmt(yrTot)}`;
+
+      mkChart(chO, 'co2', {
+        type: 'bar',
+        data: {
+          labels: op.map(o => 'شهر ' + o.m),
+          datasets: [
+            { label: 'مرتبات وعمولات', data: op.map(o => o.sal), backgroundColor: '#38bdf8' },
+            { label: 'إيجارات وفواتير', data: op.map(o => o.rent), backgroundColor: '#f59e0b' },
+            { label: 'مشتريات وإدارية ونثريات وسيارة', data: op.map(o => o.adm + o.pu + o.pt + o.tr + o.car), backgroundColor: '#ef4444' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { tooltip: moneyTooltip() },
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, ticks: { callback: v => fmtNum(v, 0) } }
+          }
+        }
+      });
+    }
+
+    function renderAgents() {
+      document.getElementById('tbAgents').innerHTML = window.LM_DB.collectionChannels.agents.map((a, i) => `<tr>
+        <td>${i + 1}</td>
+        <td><b>${escHtml(a.agent)}</b></td>
+        <td class="num">${a.count.toLocaleString('en-US')}</td>
+        <td class="num"><b>${fmtNum(a.sum)}</b></td>
+      </tr>`).join('');
+    }
+
+    function filterInventory() {
+      const cat = document.getElementById('fInvCat').value;
+      const q = document.getElementById('fInvQ').value.trim();
+      const rows = [];
+
+      if (cat === 'ALL' || cat === 'assets') {
+        window.LM_DB.assetsCustody.forEach(x => rows.push({ cat: 'عهدة أصول', cls: 'b-pos', ...x }));
+      }
+      if (cat === 'ALL' || cat === 'maint') {
+        (window.LM_DB.maintenanceCustody || []).forEach(x => rows.push({ cat: 'عهدة صيانة', cls: 'b-info', ...x }));
+      }
+      if (cat === 'ALL' || cat === 'inkind') {
+        window.LM_DB.inkindInventory.forEach(x => rows.push({ cat: 'جرد عيني', cls: 'b-warn', ...x }));
+      }
+
+      const filtered = rows.filter(r => !q || r.item.includes(q) || (r.note && r.note.includes(q)));
+      document.getElementById('tbAssets').innerHTML = filtered.map(x => `<tr>
+        <td><span class="badge ${x.cls}">${x.cat}</span></td>
+        <td><b>${escHtml(x.item)}</b></td>
+        <td class="num">${escHtml(x.qty)}</td>
+        <td>${escHtml(x.note || '—')}</td>
+      </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا توجد أصناف مطابقة</td></tr>';
+    }
+
+    function filterDisp() {
+      const m = document.getElementById('fDispM').value;
+      const q = document.getElementById('fDispQ').value.trim();
+      const limitVal = document.getElementById('fDispLimit').value;
+
+      const matched = window.LM_DB.disbursements.filter(d => {
+        if (m !== 'ALL' && String(d.m) !== m) return false;
+        if (q && !d.desc.includes(q) && !d.src.includes(q) && !d.d.includes(q)) return false;
+        return true;
+      });
+
+      const matchedSum = matched.reduce((s, d) => s + d.a, 0);
+      const shown = limitVal === 'ALL' ? matched : matched.slice(0, parseInt(limitVal, 10));
+      document.getElementById('dispSummary').innerText =
+        `المطابق: ${matched.length.toLocaleString('en-US')} حركة بإجمالي ${fmt(matchedSum)} (معروض ${shown.length.toLocaleString('en-US')})`;
+
+      document.getElementById('tbDisp').innerHTML = shown.map(d => `<tr>
+        <td>${escHtml(d.d)}</td>
+        <td>شهر ${d.m}</td>
+        <td>${escHtml(d.src)}</td>
+        <td>${escHtml(d.desc)}</td>
+        <td class="num"><b>${fmtNum(d.a)}</b></td>
+      </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا توجد قيود مطابقة</td></tr>';
+    }
+
+    function updatePage() {
+      renderKPIs();
+      renderChannelsChart();
+      renderOpexChart();
+      renderAgents();
+      filterInventory();
+      filterDisp();
+    }
+
+    window.addEventListener('DOMContentLoaded', updatePage);
+  </script>
+</body>
+</html>
